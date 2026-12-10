@@ -2,6 +2,8 @@
 
 Template kotak masuk email sementara. Pengunjung bisa membuat alamat acak, membaca pesan dari antarmuka, dan menguji jalur inbound dengan JSON. Kotak masuk kosong saat dibuat dan kedaluwarsa setelah satu jam. Template menggunakan memori dan menghapus keadaan ketika server dimulai ulang.
 
+![Pesan yang dikirim lewat endpoint inbound lokal dan tampil di kotak masuk](docs/preview.webp)
+
 ## Menjalankan
 
 1. Gunakan Node.js 20 atau lebih baru.
