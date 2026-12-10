@@ -1,8 +1,40 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>*{box-sizing:border-box}body{margin:0;padding:clamp(16px,5vw,55px);background:#f1f4f8;color:#1c2c46;font:17px/1.55 system-ui}main{max-width:780px;margin:auto;background:white;border:1px solid #d7dfeb;border-radius:12px;padding:clamp(18px,4vw,40px)}h1{font-size:clamp(28px,5vw,45px);margin:0}label{display:block;margin:14px 0 4px;font-weight:600}button,input,textarea{font:inherit;padding:8px;max-width:100%}textarea{width:100%}button{cursor:pointer}img{display:block;max-width:100%}[hidden]{display:none}</style><title>RelayMail Template</title><main><h1>RelayMail</h1><form><label for="domain">Domain contoh</label><input id="domain" value="mail.example" pattern="[a-zA-Z0-9.-]+" required><button>Buat alamat</button></form><p><output aria-live="polite"></output></p><h2>Kotak masuk</h2><p>Belum ada pesan.</p></main><script type="module">
-const form=document.querySelector('form');
-form.addEventListener('submit',event=>{
- event.preventDefault();
- document.querySelector('output').textContent=crypto.randomUUID().slice(0,8)+'@'+form.querySelector('input').value.trim();
+<style>*{box-sizing:border-box}body{margin:0;padding:clamp(16px,5vw,55px);background:#f1f4f8;color:#1c2c46;font:17px/1.55 system-ui}main{max-width:780px;margin:auto;background:white;border:1px solid #d7dfeb;border-radius:12px;padding:clamp(18px,4vw,40px)}h1{font-size:clamp(28px,5vw,45px);margin:0}label{display:block;margin:14px 0 4px;font-weight:600}button,input,textarea{font:inherit;padding:8px;max-width:100%}textarea{width:100%}button{cursor:pointer}img{display:block;max-width:100%}[hidden]{display:none}</style><title>RelayMail Template</title><main><h1>RelayMail</h1><p id="mode"></p>
+<button id="new" type="button">Buat alamat</button> <button id="reload" type="button" disabled>Muat pesan</button>
+<p><output aria-live="polite"></output></p><h2>Kotak masuk</h2><p id="empty" role="status">Belum ada pesan.</p><section id="messages"></section></main>
+<script type="module">
+const address=document.querySelector('output'), messages=document.querySelector('#messages'), status=document.querySelector('#empty');
+const create=document.querySelector('#new'), reload=document.querySelector('#reload');
+const staticDemo=location.protocol==='file:'||location.hostname.endsWith('.github.io');
+let inbox;
+document.querySelector('#mode').textContent=staticDemo?'Demo statis · alamat contoh tidak menerima email.':'Kotak masuk sementara · aktif selama satu jam.';
+async function request(path,options){
+  const result=await fetch('./api/'+path,options);
+  const data=await result.json();
+  if(!result.ok)throw Error(data.error);
+  return data;
+}
+async function refresh(){
+  if(!inbox)return;
+  const {messages:items}=await request('inboxes/'+encodeURIComponent(inbox.id));
+  messages.replaceChildren(...items.map(item=>{
+    const article=document.createElement('article'), heading=document.createElement('h3'), from=document.createElement('small'), body=document.createElement('p');
+    heading.textContent=item.subject||'(Tanpa subjek)';from.textContent=item.from;body.textContent=item.text;
+    body.style.whiteSpace='pre-wrap';
+    article.append(heading,from,body);return article;
+  }));
+  status.textContent=items.length?'':'Belum ada pesan.';
+}
+create.addEventListener('click',async()=>{
+  create.disabled=true;
+  try{
+    if(staticDemo){address.textContent=crypto.randomUUID().slice(0,8)+'@mail.example';return;}
+    inbox=await request('inboxes',{method:'POST'});
+    address.textContent=inbox.address;
+    reload.disabled=false;
+    await refresh();
+  }catch(error){status.textContent=error.message;}
+  finally{create.disabled=false;}
 });
-</script>
+reload.addEventListener('click',()=>refresh().catch(error=>{status.textContent=error.message;}));
+</script></html>
